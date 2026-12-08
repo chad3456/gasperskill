@@ -26,8 +26,10 @@ One or more links or file paths, optionally with `quick` or `deep` (as `/dissect
 
 ## Step 1: Measure
 
+`<skill>` below means this skill's folder (the one holding this SKILL.md).
+
 ```bash
-uv run <this skill's folder>/scripts/dissect.py "<link or file>" [--depth quick|standard|deep] [--out <folder>]
+uv run <skill>/scripts/dissect.py "<link or file>" [--depth quick|standard|deep] [--out <folder>]
 ```
 
 - Output goes to `./dissections/<date>-<platform>-<title>/` unless `--out` or `$DISSECT_OUT` sets a folder. The script prints a JSON summary with the folder, `sheets_in_reading_order`, `measured`, `timeline` and the `draft` path to write. Progress goes to stderr. Run it in the background for anything over a minute and wait for it.
