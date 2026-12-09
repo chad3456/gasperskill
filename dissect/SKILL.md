@@ -35,9 +35,11 @@ uv run <skill>/scripts/dissect.py "<link or file>" [--depth quick|standard|deep]
 - Output goes to `./dissections/<date>-<platform>-<title>/` unless `--out` or `$DISSECT_OUT` sets a folder. The script prints a JSON summary with the folder, `sheets_in_reading_order`, `measured`, `timeline` and the `draft` path to write. Progress goes to stderr. Run it in the background for anything over a minute and wait for it.
 - First use: uv installs the Python packages (a few minutes, about 600 MB) and Whisper downloads a speech model (about 140 MB for quick, 480 MB for standard, 1.5 GB for deep). Tell the user it's a one-time wait.
 - Depth: `quick` for batches of 4+ (~36 shot frames, 48 timeline tiles, base model, OCR every other sample). `standard` is the default. `deep` for maximum detail on a short video (more tiles, more transition strips, medium model).
-- Time: a 40 s film takes about 3 minutes on a laptop (the sound grid and text reading are the slow parts). The frame-level timeline covers the first 10 minutes (`--timeline-minutes N`); `--no-timeline` skips it and gives the v1 output only.
+- Time: a 40 s film takes about 3 minutes on a laptop (the sound grid and text reading are the slow parts). The frame-level timeline covers the first 10 minutes (`--timeline-minutes N`); `--no-timeline` skips the frame-level detail and the timeline sheets. `--no-ocr` and `--no-speech` skip text reading and transcription.
 - **Long videos** (over ~20 minutes): ask whether to analyse all of it or only the opening (`--max-minutes N`).
 - **Speech not in English**: pass `--lang hi` (or `es`, `pt`, ...) if facts.md shows the wrong language.
+- **No transcript**: if the Whisper model can't be downloaded (no access to huggingface.co), the run still finishes and facts.md says why. Set `DISSECT_WHISPER_MODEL` to a local model folder, or work from the audio and sheets and say the speech is unmeasured.
+- **No text reader** (no tesseract outside macOS): type is not measured; read it from the sheets and say so.
 - **No `uv`**: run `python3 <skill>/scripts/doctor.py`. It checks every requirement and prints install commands. Ask before installing anything.
 - A harmless macOS warning about `AVFFrameReceiver` being implemented twice (two bundled copies of ffmpeg's device library) can be ignored.
 
@@ -105,6 +107,8 @@ Mark readings "(inferred)". When a heuristic disagrees with the frames, trust th
 }
 ```
 
+   Add `"signature_shot": <n>` when the signature move lives in one shot; assemble then checks it is never marked optional.
+
    `scales`, one per measured shot: `fixed` keeps its length at any film length (hook, beat-locked sting, end-card hold), `scales` stretches with it, `optional` goes in the 15 s cut. The signature move is never optional; the fixed shots must add up to well under 15 s.
 
    **Recipe prompt**: our own runnable prompt for Claude Code or any coding agent to make a NEW film in this format. It opens "Make a <length> s <aspect> film for {{PRODUCT}} in the format of <format name>. Brand: font {{BRAND_FONT}}, background {{BRAND_BG}}, accents {{BRAND_ACCENTS}}, logo {{LOGO}}, call to action {{CTA_URL}}." It tells the agent to load `<slug>.timeline.json` first and build to its shot frames, camera numbers, type boxes and cue frames (beat grid only if steady); output 1080p in the film's aspect (1920×1080, 1080×1920, 1080×1080) at the reference's fps, H.264 MP4; the render stack from the toolkit with the Minimum route as fallback; the beats with times and shot numbers, the signature move in a few numbers, type at or above the phone minimum, the sound and the loudness target; a narration-led film's word count, pace and caption rule; a text call to action (no QR codes or store badges unless asked); asset honesty; never the reference's hex colours, fonts, logo or music; and to finish by running `dissect.py check`.
@@ -114,7 +118,7 @@ Mark readings "(inferred)". When a heuristic disagrees with the frames, trust th
 uv run <skill>/scripts/dissect.py assemble <dissection folder>
 ```
 
-   It writes `<slug>.blueprint.md` (measured blocks pasted in, scales filled, length-cut and aspect tables added, recipe appended) and `<slug>.timeline.json` (the timeline plus your plan), and prints warnings: missing parts, recipe rule breaks, and **contradictions** between your prose and the measurements. Fix every `CONTRADICTION` and `FIX` warning in the draft and assemble again.
+   It writes `<slug>.blueprint.md` (measured blocks pasted in, scales filled, length-cut and aspect tables added, recipe appended) and `<slug>.timeline.json` (the timeline plus your plan), and prints warnings: missing parts, recipe rule breaks, and **contradictions** between your prose and the measurements. Fix every `CONTRADICTION` and `FIX` warning in the draft and assemble again (`NOTE` warnings are advice; `"clean": true` means none of the first two are left).
 
 Keep quotes from the video under about 15 words each and paraphrase the rest; the full transcript stays in `data/` for the user's own reference. Describe voices and looks as archetypes; never tell the reader to clone a real person's voice, face or name.
 

@@ -1,0 +1,58 @@
+# gasperskill
+
+Claude skills. Each folder with a `SKILL.md` is one skill.
+
+## dissect
+
+Reverse-engineers a video (YouTube, TikTok, Instagram, X, Vimeo, Reddit, or a local file) into a
+frame-accurate blueprint for making new videos in the same format, then scores a rebuild against it.
+See [`dissect/SKILL.md`](dissect/SKILL.md).
+
+```
+dissect/
+  SKILL.md                     instructions Claude follows
+  scripts/dissect.py           measure | assemble | check   (run with uv)
+  scripts/doctor.py            checks requirements, prints install commands
+  scripts/_dissect/            the measuring code (cuts, motion, sound, speech, text, sheets, reports)
+  assets/blueprint-template.md the blueprint Claude fills in
+  references/                  field guide and download notes
+tests/
+  make_test_video.py           synthetic film with known cuts, transitions and moves
+  test_end_to_end.py           runs the whole pipeline on it and checks the numbers
+```
+
+### Install the skill
+
+- **Claude Code**: copy (or symlink) the `dissect/` folder into `~/.claude/skills/` (all projects) or
+  `.claude/skills/` (one project).
+- **claude.ai**: zip the `dissect/` folder and upload it under Settings → Capabilities → Skills.
+
+Then share a video link and ask for a breakdown ("dissect this", "make a video like this").
+
+### Requirements
+
+ffmpeg and [uv](https://docs.astral.sh/uv/). `uv run` installs the Python packages on first use
+(about 600 MB). Whisper speech models download on first transcription (140 MB to 1.5 GB). On-screen text
+is read with Apple Vision on macOS or tesseract elsewhere (optional). Check with:
+
+```bash
+python3 dissect/scripts/doctor.py --net
+```
+
+### Run it by hand
+
+```bash
+uv run dissect/scripts/dissect.py "https://www.youtube.com/shorts/..." --depth standard
+uv run dissect/scripts/dissect.py assemble dissections/<folder>
+uv run dissect/scripts/dissect.py check my_render.mp4 --ref dissections/<folder>
+```
+
+### Test
+
+```bash
+python3 tests/test_end_to_end.py
+```
+
+Builds two synthetic films (16:9 and 9:16) with a known cut, dissolve, dip to black, flash, wipe,
+fade-out, camera push and pan and a 120 BPM click track, measures them and checks every number.
+No network needed beyond PyPI (speech is skipped).
