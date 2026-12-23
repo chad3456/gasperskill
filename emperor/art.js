@@ -172,6 +172,6 @@ const ART = (() => {
       `<g transform="translate(0 -262)"><path d="M-78 44-92-30-46 2 0-62 46 2 92-30 78 44z" fill="${GOLD}" stroke="${INK}" stroke-width="5"/><path d="M0-62 46 2 92-30 78 44H20z" fill="#b57e1c"/><path d="M-80 44H80V62H-80z" fill="${RED}" stroke="${INK}" stroke-width="5"/><g fill="${SHELL}" stroke="${INK}" stroke-width="3"><circle cy="-66" r="10"/><circle cx="-94" cy="-34" r="8"/><circle cx="94" cy="-34" r="8"/></g></g></svg>`;
   };
 
-  return { board, card, maskCard, backCard, policyCard, plotCard, cowrie, res, token, flameIcon, poster, seatAt, emblem, GROUND, F, mask };
+  return { plotArt, board, card, maskCard, backCard, policyCard, plotCard, cowrie, res, token, flameIcon, poster, seatAt, emblem, GROUND, F, mask };
 })();
 if (typeof module !== "undefined") module.exports = ART;

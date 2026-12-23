@@ -30,6 +30,13 @@ towards one camp. Then you campaign for provinces.
 New here: the Throne, which you can only march into, and the dice hall, where you gamble a supporter
 on six cowries and may switch to loaded dice.
 
+## Print it
+
+`print/` holds a full A4 kit: rulebook, cards and tokens, board and mats, and the board as one A2 sheet.
+Print the cards double-sided at 100% size, flipping on the long edge. After changing a card or a rule
+number, rebuild the PDFs with `node emperor/print/build.js` (needs Playwright). The build stops with an
+error if any card text runs over its rim. Rules text in the rulebook is written by hand in `build.js`.
+
 ## Files
 
 | File | What it holds |

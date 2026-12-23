@@ -322,6 +322,7 @@
   function toTitle() { run++; G = null; mode = null; $("table").hidden = true; $("title").hidden = false; $("stage").hidden = true; $("unhide").hidden = true; stageDone = null; back = null; $("resume").hidden = !load(); scrollTo(0, 0); }
   function begin(g) { G = g; seen = {}; mode = null; veil = false; view = (humans()[0] || G.players[0]).id; $("title").hidden = true; $("table").hidden = false; scrollTo(0, 0); loop(); }
 
+  if (/claude/.test(location.hostname)) $("print0").remove(); // the PDFs are only on the site and in the repository
   $("poster").innerHTML = ART.poster(); drawSeats(); $("resume").hidden = !load();
   $("seats").addEventListener("input", e => { const i = +e.target.id.slice(4); if (e.target.id.startsWith("name")) seats[i].name = e.target.value; });
   $("seats").addEventListener("change", e => { const i = +e.target.id.slice(4); if (e.target.id.startsWith("kind")) { seats[i].kind = e.target.value; drawSeats(); $("kind" + i).focus(); } });

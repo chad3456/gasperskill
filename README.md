@@ -61,4 +61,4 @@ No network needed beyond PyPI (speech is skipped).
 
 A strategy board game of Indian politics and mythology for 3 to 5 players, playable in a browser
 against bots or around one screen. Built from [`dissect/strategy-game.md`](dissect/strategy-game.md).
-Open `emperor/index.html`. See [`emperor/README.md`](emperor/README.md).
+Open `emperor/index.html`, or print the PDFs in `emperor/print/`. See [`emperor/README.md`](emperor/README.md).
