@@ -56,3 +56,9 @@ python3 tests/test_end_to_end.py
 Builds two synthetic films (16:9 and 9:16) with a known cut, dissolve, dip to black, flash, wipe,
 fade-out, camera push and pan and a 120 BPM click track, measures them and checks every number.
 No network needed beyond PyPI (speech is skipped).
+
+## emperor
+
+A strategy board game of Indian politics and mythology for 3 to 5 players, playable in a browser
+against bots or around one screen. Built from [`dissect/strategy-game.md`](dissect/strategy-game.md).
+Open `emperor/index.html`. See [`emperor/README.md`](emperor/README.md).

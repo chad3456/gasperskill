@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Emperor board game</title>
+<meta name="claude:search" content="Emperor is a playable strategy board game of Indian politics and mythology for 3 to 5 players, against bots or passed around one screen. Players wear masks, vote on real policy dilemmas, seize eight provinces and gamble supporters on cowrie throws, on a black lacquer lotus board with round Ganjifa-style cards. Political satire, area majority, hidden roles, bluffing, tabletop game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Rozha+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="title">
+  <div id="poster"></div>
+  <section id="setup" aria-label="New game">
+    <h1>Emperor <span lang="hi">सम्राट</span></h1>
+    <p>A game of deceit and morals. Vote behind a mask, seize the provinces, and gamble what you have in the dice hall. If the Republic falls, only one camp can wear the crown.</p>
+    <div id="seats"></div>
+    <div class="row">
+      <button class="go" id="start">Take your seat</button>
+      <button id="resume" hidden>Resume saved game</button>
+      <button id="rules0">How to play</button>
+      <button id="cards0">See the cards</button>
+    </div>
+    <p class="small">Satire for adults. No real politician or party is a character. Both sides are insulted equally. The figures on the policy cards are real, with their source and date.</p>
+  </section>
+</div>
+
+<div id="table" hidden>
+  <header>
+    <h2>Emperor</h2>
+    <div id="dial"></div>
+    <nav>
+      <button id="rules1">Rules</button>
+      <button id="cards1">Cards</button>
+      <button id="speed" aria-pressed="false">Fast</button>
+      <button id="sound" aria-pressed="true">Sound</button>
+      <button id="quit">New game</button>
+    </nav>
+  </header>
+  <main>
+    <div id="boardwrap"><svg id="board" viewBox="-505 -505 1010 1010" role="group" aria-label="The board"></svg><div id="toast" role="status" aria-live="polite"></div></div>
+    <aside>
+      <section id="panel"></section>
+      <section id="players" aria-label="Players"></section>
+      <details id="logbox"><summary>What has happened</summary><ol id="log"></ol></details>
+    </aside>
+  </main>
+</div>
+
+<div id="stage" hidden><div id="stagein" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<button id="unhide" class="go" hidden>Back to the debate</button>
+
+<script src="cards.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
