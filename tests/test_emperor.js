@@ -2,6 +2,7 @@
 const assert = require("assert");
 const C = require("../emperor/cards.js"), E = require("../emperor/engine.js");
 const GAMES = 400;
+const byCamp = { S: 0, R: 0 }; let told = 0, asked = 0;
 
 // the deck
 assert.strictEqual(C.policies.length, 24);
@@ -44,7 +45,8 @@ for (const n of [3, 4, 5]) {
       while (G.phase === "campaign") { b = snap(G); for (const _ of E.botCampaign(G)) { check(G, b); b = snap(G); if (G.over) break; } if (!G.over) E.endTurn(G); check(G, b); }
       assert(G.round <= 8);
     }
-    const w = G.players[G.over.winner];
+    const w = G.players[G.over.winner]; byCamp[w.camp]++;
+    for (const p of G.players) { asked += p.conv.S + p.conv.R; told += p.conv[p.camp]; }
     if (G.over.crown) { crowns++; assert.strictEqual(w.camp, G.over.crown, "only the crowned camp can win"); }
     assert.deepStrictEqual(JSON.parse(JSON.stringify(G)), G, "a game can be saved");
     wins[(G.over.winner - first + n) % n]++;
@@ -54,4 +56,8 @@ for (const n of [3, 4, 5]) {
   assert(Math.max(...wins) < (1.45 * GAMES) / n, "no seat dominates: " + wins);
   console.log(`${n} players: ${GAMES} games, ${pct}% end in a coronation, wins by seat order ${wins.join("/")}`);
 }
+const share = byCamp.S / (byCamp.S + byCamp.R), honest = told / asked;
+assert(share > 0.42 && share < 0.58, "neither camp is favoured: " + JSON.stringify(byCamp));
+assert(honest > 0.55 && honest < 0.8, "bots bluff often enough to hide: " + honest);
+console.log(`saffron wins ${Math.round(share * 100)}% of games, bots vote with their own camp ${Math.round(honest * 100)}% of the time`);
 console.log("ALL PASSED");

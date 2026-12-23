@@ -3,7 +3,7 @@
 const E = (() => {
   const C = typeof CARDS !== "undefined" ? CARDS : require("./cards.js");
   const RK = ["c", "m", "n", "f"];
-  const RULES = { rounds: 8, edges: { 3: 7, 4: 4, 5: 6 }, cap: 12, petal: 7, maj: 4, plotCost: 3, iouTake: 5, iouPay: 6, iouLoss: 4, judge: 3, redraw: 2 };
+  const RULES = { rounds: 8, edges: { 3: 5, 4: 4, 5: 5 }, cap: 12, petal: 7, maj: 4, plotCost: 3, iouTake: 5, iouPay: 6, iouLoss: 4, judge: 3, redraw: 2 };
 
   /* ---------- small helpers ---------- */
   const rnd = G => { // mulberry32, state kept in G.seed
@@ -50,7 +50,7 @@ const E = (() => {
     G.players = opts.players.map((o, i) => ({
       id: i, name: o.name, bot: !!o.bot, house: o.house ?? i, camp: camps[i], res: { c: 1, m: 1, n: 1, f: 1 }, karma: 0,
       masks: C.masks.map(m => m.id), conv: { S: 0, R: 0 }, plots: [], iou: "none", stay: false, pool: 0, poolZone: null,
-      dared: false, marches: 0, exposed: false, known: []
+      dared: false, marches: 0, exposed: false, known: [], mole: o.bot ? rnd(G) < 0.35 : false // moles spend the first half in the other camp
     }));
     // later seats start richer: 1, 2, 3... extra resources, clockwise from the first Rebel
     for (let k = 0; k < n; k++) { const p = G.players[(G.rebel + k) % n]; for (let j = 0; j <= k; j++) p.res[pick(G, RK)]++; }
@@ -124,6 +124,7 @@ const E = (() => {
     const order = G.players.map((_, i) => (G.rebel + i) % n);
     const tally = { yes: 0, no: 0 }, notes = [];
     for (const i of order) { const v = D.votes[i]; v.weight = 1 + v.lobby + (v.mask === "bhakt" ? 1 : 0); tally[v.ans] += v.weight; }
+    for (const i of order) if (D.votes[i].mask === "naxal") { const o = D.votes[i].ans === "yes" ? "no" : "yes"; tally[o] = Math.max(0, tally[o] - 1); }
     const win = tally.yes === tally.no ? D.votes[G.rebel].ans : tally.yes > tally.no ? "yes" : "no";
     const law = card[win];
     G.dial = Math.max(-G.edge, Math.min(G.edge, G.dial + (law.camp === "S" ? law.w : -law.w)));
@@ -153,7 +154,7 @@ const E = (() => {
       }
       if (v.mask === "baba") { if (v.ans === win && put(G, z, i)) notes.push(`${p.name}'s Godman converts a supporter in the ${C.zones[z].name}.`); else notes.push(`${p.name}'s Godman blesses nobody.`); }
       if (v.mask === "idealist") { if (v.ans !== win) { p.res.f += 3; notes.push(`${p.name}'s Idealist loses beautifully: +3 Faith.`); } else notes.push(`${p.name}'s Idealist won, and does not know what to do.`); }
-      if (v.mask === "naxal") { p.res.m += 2; notes.push(`${p.name}'s Dimagi Naxal: +2 Muscle${ignite(G, z) ? " and a seat on fire" : ""}.`); }
+      if (v.mask === "naxal") notes.push(`${p.name}'s Dimagi Naxal argues away a vote${ignite(G, z) ? " and sets a seat on fire" : ""}.`);
       if (v.mask === "comrade") { const t = others.slice().sort((a, b) => total(b) - total(a))[0]; let k = 0; while (k < 2 && total(t)) { const r = most(t); t.res[r]--; p.res[r]++; k++; } notes.push(`${p.name}'s Communist redistributes ${k} from ${t.name}.`); }
       if (v.mask === "liberal") { drawPlot(G, p); notes.push(`${p.name}'s Liberal hears a rumour: +1 conspiracy.`); }
     }
@@ -187,7 +188,7 @@ const E = (() => {
   function openTurn(G) {
     const p = G.players[G.turn];
     p.stay = false; p.dared = false; p.pool = 0; p.poolZone = null;
-    p.marches = p.conv.R >= 4 ? 2 : 1;
+    p.marches = p.conv.R >= 5 ? 2 : 1;
     p.res.m += Math.floor(p.conv.S / 2); p.res.n += Math.floor(p.conv.R / 2);
   }
   function endTurn(G) {
@@ -415,11 +416,16 @@ const E = (() => {
   }
   function botVote(G, pid) {
     const p = G.players[pid], card = C.policies[G.debate.card], mood = crownMood(G, p);
+    // Hide in plain sight: the more a bot's record gives it away, the likelier it votes for the other side,
+    // unless either crown is close enough for the vote to matter.
+    const calm = Math.abs(G.dial) <= G.edge - 3 || G.dial === 0, tell = p.conv[p.camp] - p.conv[other(p.camp)];
+    const bluff = calm && !p.exposed && rnd(G) < (p.mole && G.round <= 5 ? 0.85 : Math.min(0.75, 0.3 + 0.15 * Math.max(0, tell)));
     const val = ans => {
       const a = card[ans]; let v = (a.camp === p.camp ? 1 : -1) * a.w * (mood * 2 - 0.4);
       if (a.camp !== p.camp && G.dial * sign(p.camp) <= 2 - G.edge) v -= 6;            // the other camp is one law from the crown
       if (a.camp === p.camp && G.dial * sign(p.camp) + a.w >= G.edge) v += mood > 0.4 ? 6 : -4;
       for (const k in a.pay) v += a.pay[k] * (p.res[k] < 2 ? 0.5 : 0.25);
+      if (bluff) v += a.camp === p.camp ? -2.5 : 2.5;
       if (pid === G.rebel && ans === G.debate.call) v += 2;
       return v + rnd(G) * 2.2;
     };
