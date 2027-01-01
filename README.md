@@ -60,9 +60,13 @@ No network needed beyond PyPI (speech is skipped).
 ## diary
 
 An interactive notebook website: the diary of a student everybody forgot, who stays away from people
-because the lights go out around him. Ten pages, each with something to do, and a last page you can
-answer. Original character and drawings, plain HTML, CSS and JavaScript, no build step. Open
-`diary/index.html`. Words are in `diary/diary.js`, drawings in `diary/art.js`.
+because the lights go out around him. Fourteen story pages, each with something to do, then pages that never run out. Original character and drawings, plain HTML, CSS and JavaScript, no build step. Open
+`diary/index.html`. Story words are in `diary/diary.js`, drawings in `diary/art.js`, the endless
+pages in `diary/endless.js`. Test with `node tests/test_diary.js`.
+
+Real Substack notes become pages straight after the story, newest first. Put the handle in
+`diary/substack.json`; `api/notes.js` reads the notes on Vercel, and `diary/notes.json` is the copy used
+when Substack can't be reached.
 
 ## emperor
 

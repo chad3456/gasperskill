@@ -17,12 +17,15 @@
   <h1 class="sr">Freshman Diary</h1>
   <div id="book"><div id="leaves"></div><div id="wire" aria-hidden="true"></div></div>
 </main>
-<nav id="nav" aria-label="Pages"><button id="prev">back</button><span id="where" aria-live="polite"></span><button id="next">turn the page</button></nav>
+<nav id="nav" aria-label="Pages"><button id="prev">back</button><button id="where"></button><button id="next">turn the page</button></nav>
 <div id="tools" role="toolbar" aria-label="On the desk"></div>
 <div id="dark" aria-hidden="true"></div>
+<svg id="silk" aria-hidden="true"></svg>
 <div id="bug" aria-hidden="true"></div>
+<dialog id="contents" aria-label="Contents"><h2>Contents</h2><ul id="toc"></ul><p><button class="link" id="shut">close</button><button class="link" id="again">rub it all out, start again</button></p></dialog>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#17120f;color:#efece3;font:24px sans-serif">This diary needs JavaScript to open.</p></noscript>
 <script src="art.js"></script>
+<script src="endless.js"></script>
 <script src="diary.js"></script>
 </body>
 </html>
