@@ -57,6 +57,13 @@ Builds two synthetic films (16:9 and 9:16) with a known cut, dissolve, dip to bl
 fade-out, camera push and pan and a 120 BPM click track, measures them and checks every number.
 No network needed beyond PyPI (speech is skipped).
 
+## diary
+
+An interactive notebook website: the diary of a student everybody forgot, who stays away from people
+because the lights go out around him. Ten pages, each with something to do, and a last page you can
+answer. Original character and drawings, plain HTML, CSS and JavaScript, no build step. Open
+`diary/index.html`. Words are in `diary/diary.js`, drawings in `diary/art.js`.
+
 ## emperor
 
 A strategy board game of Indian politics and mythology for 3 to 5 players, playable in a browser
