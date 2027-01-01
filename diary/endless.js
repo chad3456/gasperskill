@@ -62,6 +62,12 @@ const ENDLESS = (() => {
     do { while (pages.length && lines[i] === "") i++; const n = pages.length ? rows : first; pages.push(lines.slice(i, i + n)); i += n; } while (i < lines.length);
     return pages.map((l, k) => ({ id: "note" + note.id + (k ? "-" + k : ""), note, lines: l, part: k, parts: pages.length }));
   }
-  return { later, wrap, paginate, MOODS, DAYS, ASIDE };
+  /* live notes win; older ones come from the saved copy; one deleted on Substack since the copy was made goes too */
+  function merge(saved, live) {
+    if (!live.length) return saved;
+    const ids = new Set(live.map(n => n.id)), edge = Math.min(...live.map(n => +new Date(n.date)));
+    return [...live, ...saved.filter(n => !ids.has(n.id) && +new Date(n.date) < edge)];
+  }
+  return { later, merge, wrap, paginate, MOODS, DAYS, ASIDE };
 })();
 if (typeof module !== "undefined") module.exports = ENDLESS;

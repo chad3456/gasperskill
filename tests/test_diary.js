@@ -14,4 +14,9 @@ assert(E.wrap("https://example.com/" + "x".repeat(90), 200, m).every(l => m(l) <
 const text = Array.from({ length: 300 }, (_, i) => "word" + i).join(" "), cut = E.paginate({ id: 1, text }, 400, 15, m);
 assert(cut.length > 1 && cut.every(p => p.lines.length <= 15)); assert.strictEqual(cut.flatMap(p => p.lines).join(" "), text, "no words lost");
 assert.strictEqual(E.paginate({ id: 2, text: "" }, 400, 15, m).length, 1);
+const N = (id, d) => ({ id, date: `2026-12-${d}` }), ids = a => a.map(n => n.id).join();
+assert.strictEqual(ids(E.merge([N(5, 20), N(4, 15), N(3, 10), N(1, "01")], [N(6, 25), N(5, 20), N(3, 10)])), "6,5,3,1", "new one added, deleted one gone, old ones kept");
+assert.strictEqual(ids(E.merge([N(1, 10)], [])), "1", "Substack down keeps the saved copy");
+const T = require("../api/notes.js").tidy([{ type: "comment", comment: { id: 1, user_id: 9, date: "x", body: " hi ", attachments: [{ type: "post", post: { title: "T" } }] } }, { type: "comment", comment: { id: 2, user_id: 8, body: "someone else" } }, { type: "chat" }, { type: "comment", comment: { id: 3, user_id: 9, body: "", attachments: [{ type: "missing" }] } }], 9, "me");
+assert.deepStrictEqual(T, [{ id: 1, date: "x", text: "hi", url: "https://substack.com/@me/note/c-1", about: "T" }]);
 console.log("diary: ALL PASSED");

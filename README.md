@@ -66,7 +66,8 @@ pages in `diary/endless.js`. Test with `node tests/test_diary.js`.
 
 Real Substack notes become pages straight after the story, newest first. Put the handle in
 `diary/substack.json`; `api/notes.js` reads the notes on Vercel, and `diary/notes.json` is the copy used
-when Substack can't be reached.
+when Substack can't be reached (`node diary/save-notes.js` refreshes it). Shares with no words of your own
+are skipped; to drop a note, add its number to `hide` in `diary/substack.json`.
 
 ## emperor
 
