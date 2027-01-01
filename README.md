@@ -68,6 +68,9 @@ Readers can write their own dated pages and put stickers on any page (`diary/sti
 and short clips redrawn as pencil lines. That all stays in the reader's browser; the contents list can save
 and restore a copy.
 
+The owner can sign in (contents list, "I own this diary") and choose which written pages everyone sees. Those
+live in a private `diary` schema in Supabase, reached only through `api/pages.js` and the `diary_*` functions.
+
 Real Substack notes become pages straight after the story, newest first. Put the handle in
 `diary/substack.json`; `api/notes.js` reads the notes on Vercel, and `diary/notes.json` is the copy used
 when Substack can't be reached (`node diary/save-notes.js` refreshes it). Shares with no words of your own
