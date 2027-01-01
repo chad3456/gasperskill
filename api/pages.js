@@ -1,6 +1,6 @@
 /* The owner's public pages. Reading is open and cached; writing needs the owner's sign-in, which the database checks.
    The key below is Supabase's publishable one: it is meant to be public and can only call the diary_* functions. */
-const URL_ = "https://jxsxwsaardrstwfykpgk.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_1selm-1_1cXCaziinD10Kg_O8_EYObI";
+const URL_ = "https://hhhaeznrrdtvajrtxkbf.supabase.co/rest/v1/rpc/", KEY = "sb_publishable_DzLN6RlogOI2Ei7AMlC7aA_JXkGAubP";
 const rpc = async (name, args = {}) => { const r = await fetch(URL_ + name, { method: "POST", headers: { apikey: KEY, "content-type": "application/json" }, body: JSON.stringify(args), signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error(name + " " + r.status); return r.json(); };
 const DO = {
   list: () => rpc("diary_list"), setup: b => rpc("diary_setup", { p_key: b.key, p_pass: b.pass }), login: b => rpc("diary_login", { p_pass: b.pass }), logout: b => rpc("diary_logout", { p_token: b.token }),
