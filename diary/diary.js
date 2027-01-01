@@ -3,9 +3,10 @@
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const el = h => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstElementChild; };
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, KEY = "freshman-diary-1", clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a);
-  const fresh = () => ({ at: 0, no: [], yes: false, ink: {}, sent: [], best: 0, clear: false, name: "", msg: "", mood: "fine", splat: {}, lines: {}, v: 2 });
+  const say = t => { const b = $("#say-so"); b.textContent = t; b.classList.add("up"); clearTimeout(say.t); say.t = setTimeout(() => b.classList.remove("up"), 7000); };
+  const fresh = () => ({ at: 0, no: [], yes: false, ink: {}, sent: [], best: 0, clear: false, name: "", msg: "", mood: "fine", splat: {}, lines: {}, mine: [], stick: {}, v: 2 });
   let M = fresh(); try { const old = JSON.parse(localStorage.getItem(KEY) || "{}"); M = Object.assign(M, old); if (Object.keys(old).length && !old.v) { const ids = ["cover", "me", "names", "street", "people", "far", "silk", "unsent", "patrol", "oct", "reader", "end"]; M.ink = Object.fromEntries(Object.entries(M.ink).map(([k, v]) => [ids[k] || k, v])); M.at = [0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14][M.at] || 0; } } catch { }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch { } };
+  let full = 0; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); full = 0; } catch { if (!full++) say("This browser won’t save any more. Nothing new is being kept. Save a copy from the contents page, or throw some stickers away."); } };
 
   /* ---------- sound: pencil, paper, a fuse going. Off until asked for ---------- */
   let ac = null, loud = false;
@@ -85,14 +86,34 @@
       (d.ask ? `<div class="body at" style="left:0;top:576px">${d.end}</div><label class="body at mine" style="left:0;top:684px">${d.ask}<input class="yours" maxlength="60" autocomplete="off"></label>` : `<div class="body at" style="left:0;top:648px">${d.end}</div>`) + (n % 4 === 2 ? dangle(396, 120) : ""),
       on: p => { const q = $(".yours", p); if (q) { q.value = M.lines[d.id] || ""; q.oninput = () => { if (q.value) M.lines[d.id] = q.value; else delete M.lines[d.id]; save(); }; } } };
   }
-  const spec = i => i < S ? PAGES[i] : i - S < NOTES.length ? noteSpec(NOTES[i - S]) : laterSpec(i - S - NOTES.length);
+  /* your own pages sit straight after the story, newest first */
+  const base = () => S + M.mine.length;
+  function mySpec(e) {
+    const d = new Date(e.at), when = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }), clock = d.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true }).replace(" ", "");
+    return { id: "my" + e.id, web: 1, title: when, html: w(2, when, { c: "h u" }) + `<div class="about at" style="left:0;top:108px">${e.cont ? "(carried on)" : clock}</div><textarea class="mytext at" aria-label="Write on this page" placeholder="Dear diary," spellcheck="false"></textarea><button class="link at w s" data-do="tear" style="left:0;top:756px">tear it out</button><button class="link at w s" data-do="new" style="left:250px;top:756px">another new page</button>`,
+      on: p => { const q = $(".mytext", p); q.value = e.text; const spill = () => q.isConnected && q.scrollHeight > q.clientHeight + 2 && carry(e, q); setTimeout(spill); q.oninput = () => { e.text = q.value; save(); spill(); }; $("[data-do=new]", p).onclick = newPage; let sure = 0; $("[data-do=tear]", p).onclick = v => { if (!sure && (e.text || M.stick[p.key] || M.ink[p.key])) { sure = 1; v.target.textContent = "really? tap again"; return; } const i = M.mine.indexOf(e); M.mine.splice(i, 1); ["ink", "splat", "stick"].forEach(k => delete M[k][p.key]); save(); snd.page(); rebuild(); jump(M.mine.length ? S + Math.min(i, M.mine.length - 1) : S - 1); }; } };
+  }
+  const spec = i => i < S ? PAGES[i] : i < base() ? mySpec(M.mine[i - S]) : i - base() < NOTES.length ? noteSpec(NOTES[i - base()]) : laterSpec(i - base() - NOTES.length);
+  const find = key => { let n = PAGES.findIndex(d => d.id === key); if (n >= 0) return n; n = M.mine.findIndex(e => "my" + e.id === key); if (n >= 0) return S + n; n = NOTES.findIndex(q => q.id === key); return n >= 0 ? base() + n : key.startsWith("day") ? base() + NOTES.length + +key.slice(3) : -1; };
+  /* the pages after the story have moved: make them again, and put you back where you were, mid-word if need be */
+  const rebuild = () => [...made.keys()].forEach(i => i >= S && made.delete(i));
+  function settle(key, caret) { const a = document.activeElement, mid = caret === undefined && a && a.matches(".mytext,.yours") ? a.selectionStart : caret; rebuild(); const i = find(key); jump(i < 0 ? cur() : i); if (mid !== undefined && i >= 0) { const q = $(".mytext,.yours", made.get(i)); if (q) { q.focus({ preventScroll: true }); q.setSelectionRange(mid, mid); } } }
+  const pageId = () => Date.now().toString(36) + ((Math.random() * 1296) | 0).toString(36);
+  function newPage() { const e = { id: pageId(), at: new Date().toISOString(), text: "" }; M.mine.unshift(e); save(); setTool(""); snd.page(); settle("my" + e.id, 0); }
+  /* the page is full: whatever doesn't fit carries on overleaf */
+  function carry(e, q) {
+    const all = q.value, caret = q.selectionStart; let lo = 0, hi = all.length; while (lo < hi) { const m = (lo + hi + 1) >> 1; q.value = all.slice(0, m); q.scrollHeight > q.clientHeight + 2 ? (hi = m - 1) : (lo = m); }
+    const gap = Math.max(all.lastIndexOf(" ", lo), all.lastIndexOf("\n", lo)), cut = gap > lo - 60 && gap > 0 ? gap : lo, skip = /\s/.test(all[cut] || "") ? 1 : 0, rest = all.slice(cut + skip), root = e.cont || e.id, i = M.mine.indexOf(e); let n = M.mine[i + 1];
+    e.text = q.value = all.slice(0, cut); if (!n || n.cont !== root) { n = { id: pageId(), at: e.at, text: "", cont: root }; M.mine.splice(i + 1, 0, n); } n.text = rest + (n.text && !/\s$/.test(rest) ? " " : "") + n.text; save();
+    if (document.activeElement !== q) return settle(made.get(cur()).key); const over = caret > cut; settle("my" + (over ? n : e).id, over ? Math.max(0, caret - cut - skip) : caret);
+  }
 
   /* ---------- binding the book. Pages are made as you reach them and let go behind you ---------- */
   const made = new Map();
   function page(i) {
     if (made.has(i)) return made.get(i);
     const d = spec(i), p = el(`<section class="page ${d.cover ? "cover" : "ruled"}" aria-label="${i === 0 ? "Front cover" : "Page " + i}"></section>`); p.spec = d; p.key = d.id; p.num = i; p.inert = true;
-    p.innerHTML = (d.cover ? "" : `<i class="hole" style="top:96px"></i><i class="hole" style="top:415px"></i><i class="hole" style="top:734px"></i>`) + (d.web ? `<svg class="corner" viewBox="0 0 110 110" aria-hidden="true"><path class="ln threads" stroke-width="1.5"/></svg>` : "") + (d.cover ? d.html : `<div class="c">${d.html}</div>`) + `<svg class="shots" viewBox="0 0 600 860" aria-hidden="true"></svg><canvas class="scratch" width="900" height="1290"></canvas>`;
+    p.innerHTML = (d.cover ? "" : `<i class="hole" style="top:96px"></i><i class="hole" style="top:415px"></i><i class="hole" style="top:734px"></i>`) + (d.web ? `<svg class="corner" viewBox="0 0 110 110" aria-hidden="true"><path class="ln threads" stroke-width="1.5"/></svg>` : "") + (d.cover ? d.html : `<div class="c">${d.html}</div>`) + `<div class="stickers"></div><svg class="shots" viewBox="0 0 600 860" aria-hidden="true"></svg><canvas class="scratch" width="900" height="1290"></canvas>`;
     let n = 0; $$(".w span", p).forEach(s => { const t = clamp(s.textContent.length * 0.022, 0.2, 0.9); s.style.setProperty("--t", t + "s"); s.style.setProperty("--d", 0.35 + n + "s"); n += t * 0.75; });
     $$(".ln:not(.threads)", p).forEach((s, k) => s.style.setProperty("--d", 0.3 + Math.min(1.2, k * 0.012) + "s"));
     $$(".dangle", p).forEach(b => (b.onclick = () => { b.classList.add("up"); snd.soft(); setTimeout(() => b.classList.remove("up"), 2600); }));
@@ -118,7 +139,7 @@
     slide(); for (let k = Math.max(0, t - 2); k <= t + 1; k++) leaf(k);
     leaves.forEach((l, k) => { const on = k < t; if (Math.abs(k - t) > 3 && l !== moving) { l.remove(); leaves.delete(k); return; } l.classList.toggle("turned", on); l.style.zIndex = l === moving ? 999 : 100 - Math.abs(k - t) - (on ? 0 : 1); l.classList.toggle("off", !(k >= t - 2 && k <= t + 1 && (wide || k >= t || l === moving))); });
     const now = shown(); made.forEach((p, i) => { const v = now.includes(i); p.inert = !v;
-      if (v && !p.classList.contains("on")) { p.classList.add("on", "fresh"); setTimeout(() => p.classList.remove("fresh"), 2900); if (!p.begun) { p.begun = true; if (p.spec.web) corner(p); p.spec.on && p.spec.on(p); paint(p); } }
+      if (v && !p.classList.contains("on")) { p.classList.add("on", "fresh"); setTimeout(() => p.classList.remove("fresh"), 2900); if (!p.begun) { p.begun = true; if (p.spec.web) corner(p); p.spec.on && p.spec.on(p); paint(p); stuck(p); } }
       else if (!v && p.classList.contains("on")) { p.classList.remove("on"); p.spec.off && p.spec.off(); }
       if (i >= S && Math.abs(i - cur()) > 12) made.delete(i); });
     M.at = cur(); save(); light(); const a = now[0], z = now.at(-1); $("#where").textContent = t === 0 ? "contents" : a !== z ? `${a} and ${z}` : `${a}`; $("#where").setAttribute("aria-label", t === 0 ? "Contents" : `Page ${$("#where").textContent}. Open contents`); $("#prev").disabled = t === 0; $("#next").textContent = t === 0 ? "open it" : "turn the page";
@@ -263,7 +284,66 @@
   $("#book").addEventListener("pointerdown", e => { if (!document.body.classList.contains("webbing") || !e.target.matches("canvas.scratch")) return; e.stopPropagation(); e.preventDefault(); const p = e.target.parentNode, [x, y] = local(e, e.target, 600, 860), a = [x | 0, y | 0, (Math.random() * 999) | 0], L = (M.splat[p.key] ||= []); L.push(a); if (L.length > 30) { L.shift(); } save(); paint(p); $(".shots", p).lastElementChild.firstElementChild.classList.add("hit"); noise(0.16, 2600, 0.3, 1.4); twang(y / 2);
     const th = $("#silk"), x0 = innerWidth * (e.clientX < innerWidth / 2 ? 0.7 : 0.3), q = `M${x0} ${innerHeight + 10}Q${(x0 + e.clientX) / 2} ${(innerHeight + e.clientY) / 2 + 60} ${e.clientX} ${e.clientY}`; th.innerHTML = `<path d="${q}" pathLength="1"/>`; const o = th.firstChild; o.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0, offset: 0.3 }, { strokeDashoffset: 0, opacity: 1, offset: 0.6 }, { strokeDashoffset: 0, opacity: 0 }], { duration: calm ? 1 : 620, fill: "forwards" });
     if (Math.hypot(B.x - e.clientX, B.y - e.clientY) < 80) { B.stuck = performance.now() + 2800; B.x = e.clientX; B.y = e.clientY; B.vx = B.vy = 0; } }, true);
+  /* ---------- stickers: drag them anywhere, on any page ---------- */
+  const PIC = "freshman-pic-", pics = { ids: () => { try { return Object.keys(localStorage).filter(k => k.startsWith(PIC)).map(k => k.slice(PIC.length)).sort(); } catch { return []; } }, get: id => { try { return JSON.parse(localStorage.getItem(PIC + id)); } catch { return null; } },
+    /* leave room so pictures can never crowd out the writing */
+    put: (id, o) => { try { const v = JSON.stringify(o); let n = v.length; for (const k of Object.keys(localStorage)) n += localStorage.getItem(k).length; if (n > 3.6e6) return false; localStorage.setItem(PIC + id, v); return true; } catch { return false; } }, drop: id => { try { localStorage.removeItem(PIC + id); } catch { } } };
+  const okPic = o => o && typeof o.u === "string" && /^data:image\/(png|webp|jpeg);base64,[\w+/=]+$/.test(o.u) && o.a > 0;
+  function face(k) { if (STICKERS.ALL[k]) return el(`<div class="face-s">${STICKERS.ALL[k][1]}</div>`); const o = k.startsWith("pic:") && pics.get(k.slice(4)); if (!okPic(o)) return null; const d = el(`<div class="face-s photo"></div>`); d.style.aspectRatio = o.a; d.style.backgroundImage = `url(${o.u})`; if (o.n > 1) { d.classList.add("flick"); d.style.setProperty("--n", o.n); } return d; }
+  let picked = null, lastPage = null; const drop = () => { if (!picked) return; picked.b.classList.remove("held"); $$(".stkbar").forEach(b => b.remove()); picked = null; };
+  function stuck(p) { const box = $(".stickers", p); box.textContent = ""; (M.stick[p.key] || []).forEach(o => put(p, o)); }
+  function put(p, o) {
+    const f = face(o.k); if (!f) return null; const name = STICKERS.ALL[o.k] ? STICKERS.ALL[o.k][0] : "Your picture", b = el(`<div class="stk" tabindex="0" role="button"></div>`); b.setAttribute("aria-label", `${name} sticker. Arrow keys move it, plus and minus resize, Delete removes`); b.append(f); $(".stickers", p).append(b);
+    const list = M.stick[p.key], show = () => { o.x = clamp(o.x, 10, 590); o.y = clamp(o.y, 10, 850); o.s = clamp(o.s, 0.35, 4); b.style.width = 130 * o.s + "px"; b.style.transform = `translate(${o.x}px,${o.y}px) translate(-50%,-50%) rotate(${o.r}deg)`; const bar = $(".stkbar", p); if (bar && picked && picked.b === b) { const half = b.offsetHeight / 2; bar.style.left = clamp(o.x, 190, 410) + "px"; bar.style.top = (o.y + half + 76 > 850 ? Math.max(6, o.y - half - 74) : o.y + half + 12) + "px"; } };
+    const act = { smaller: () => (o.s /= 1.2), bigger: () => (o.s *= 1.2), turn: () => (o.r = (o.r + 15) % 360), bin: () => { list.splice(list.indexOf(o), 1); if (!list.length) delete M.stick[p.key]; drop(); b.remove(); } };
+    const pick = () => { if (picked && picked.b === b) return; drop(); picked = { b }; b.classList.add("held"); b.parentNode.append(b); const bar = el(`<div class="stkbar" role="toolbar" aria-label="Change this sticker">${Object.keys(act).map(k => `<button data-a="${k}">${k}</button>`).join("")}</div>`); bar.onpointerdown = e => e.stopPropagation(); bar.onclick = e => { const a = act[e.target.dataset.a]; if (a) { a(); snd.pencil(); save(); show(); } }; $(".stickers", p).append(bar); show(); };
+    let g = null; b.onpointerdown = e => { e.stopPropagation(); e.preventDefault(); b.focus({ preventScroll: true }); pick(); const [x, y] = local(e, p, 600, 860); g = [o.x - x, o.y - y]; b.setPointerCapture(e.pointerId); }; b.onpointermove = e => { if (!g) return; const [x, y] = local(e, p, 600, 860); o.x = x + g[0]; o.y = y + g[1]; show(); }; b.onpointerup = b.onpointercancel = () => { if (g) { g = null; save(); } }; b.onfocus = pick;
+    b.onkeydown = e => { const m = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (m) { o.x += m[0]; o.y += m[1]; } else if (e.key === "+" || e.key === "=") act.bigger(); else if (e.key === "-") act.smaller(); else if (e.key === "Delete" || e.key === "Backspace") act.bin(); else if (e.key === "Escape") { drop(); b.blur(); } else return; e.preventDefault(); e.stopPropagation(); save(); show(); };
+    show(); b.pick = pick; return b;
+  }
+  $("#book").addEventListener("pointerdown", e => { const p = e.target.closest(".page"); if (p) lastPage = p; if (!e.target.closest(".stk,.stkbar")) drop(); }, true);
+  const sheet = $("#sheet"), make = $("#make");
+  function addSticker(k) { sheet.close(); const on = live(), p = on.includes(lastPage) ? lastPage : on.find(q => q.key.startsWith("my")) || on.at(-1), n = (M.stick[p.key] ||= []).length, o = { k, x: 320 + ((n * 47) % 130) - 60, y: 420 + ((n * 61) % 160) - 80, s: k.startsWith("pic:") ? 1.9 : 1, r: Math.round(rand(-9, 9)) }; M.stick[p.key].push(o); save(); const b = put(p, o); if (b) { snd.soft(); b.animate([{ opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1 }], { duration: calm ? 1 : 220 }); b.pick(); } }
+  function openSheet() {
+    setTool(""); drop(); const g = $("#sheet-all"), m = $("#sheet-mine"); if (!g.children.length) Object.entries(STICKERS.ALL).forEach(([k, [name]]) => { const b = el(`<button></button>`); b.setAttribute("aria-label", name); b.append(face(k)); b.onclick = () => addSticker(k); g.append(b); });
+    m.textContent = ""; pics.ids().forEach(id => { const f = face("pic:" + id); if (!f) return; const d = el(`<div class="own"><button aria-label="Your picture"></button><button class="x" aria-label="Throw this picture away">×</button></div>`); d.firstChild.append(f); d.firstChild.onclick = () => addSticker("pic:" + id); let sure = 0; d.lastChild.onclick = () => { if (!sure) { sure = 1; d.lastChild.textContent = "bin?"; return; } pics.drop(id); Object.keys(M.stick).forEach(k => { M.stick[k] = M.stick[k].filter(o => o.k !== "pic:" + id); if (!M.stick[k].length) delete M.stick[k]; }); save(); d.remove(); live().forEach(stuck); }; m.append(d); }); if (!sheet.open) sheet.showModal();
+  }
+  /* ---------- your own picture or clip, redrawn in pencil ---------- */
+  let raw = null, mkN = 0; const cv = $("#make canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  async function frames(file) {
+    const url = URL.createObjectURL(file), grab = (src, W, H, max) => { const k = Math.min(1, max / Math.max(W, H)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(W * k)); c.height = Math.max(1, Math.round(H * k)); const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(src, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height); };
+    try {
+      if (!file.type.startsWith("video/")) { const i = new Image(); i.src = url; await i.decode(); return [grab(i, i.naturalWidth || 400, i.naturalHeight || 400, 460)]; }
+      const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = url; const wait = (ev, ms) => new Promise((ok, no) => { const t = setTimeout(no, ms); v.addEventListener(ev, () => { clearTimeout(t); ok(); }, { once: true }); v.addEventListener("error", no, { once: true }); }); v.load(); await wait("loadeddata", 15000);
+      const span = Math.min(3, isFinite(v.duration) ? v.duration : 3), out = []; for (let i = 0; i < 10; i++) { const s = wait("seeked", 6000); v.currentTime = Math.max(0.001, (span * i) / 10); await s; out.push(grab(v, v.videoWidth, v.videoHeight, 250)); } return out;
+    } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  }
+  const drawn = i => { const f = raw[i % raw.length]; if (!$("#mk-line").checked) return f; return new ImageData(STICKERS.sketch(f.data, f.width, f.height, +$("#mk-amount").value / 100).data, f.width, f.height); };
+  let cells = [], flipT = 0; const preview = () => { clearInterval(flipT); cells = raw.map((_, i) => drawn(i)); cv.width = cells[0].width; cv.height = cells[0].height; mkN = 0; const go = () => cx.putImageData(cells[mkN++ % cells.length], 0, 0); go(); if (cells.length > 1 && !calm) flipT = setInterval(go, 130); $("#mk-amount").disabled = !$("#mk-line").checked; };
+  const bad = t => { $("#sheet-say").textContent = t; };
+  $("#pick").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; bad("Sharpening the pencil…"); try { raw = await frames(f); bad(""); $("#mk-line").checked = true; $("#mk-amount").value = 50; make.showModal(); preview(); } catch { bad(f.type.startsWith("video/") ? "Couldn’t open that clip here. An MP4 a few seconds long usually works." : "Couldn’t open that one. A JPG or PNG usually works."); } };
+  $("#mk-line").onchange = $("#mk-color").onchange = preview; $("#mk-amount").oninput = preview; $("#mk-no").onclick = () => make.close(); make.onclose = () => clearInterval(flipT);
+  $("#mk-ok").onclick = () => { const c = document.createElement("canvas"), n = cells.length, { width: W, height: H } = cells[0]; c.width = W * n; c.height = H; cells.forEach((d, i) => c.getContext("2d").putImageData(d, W * i, 0)); const id = pageId(); make.close(); if (!pics.put(id, { u: c.toDataURL("image/webp", 0.8), a: +(W / H).toFixed(4), n })) { bad("No room left for pictures in this browser. Throw one away first."); return; } addSticker("pic:" + id); };
+  /* ---------- take the notebook with you ---------- */
+  function copyOut() { const P = {}; pics.ids().forEach(id => (P[id] = pics.get(id))); const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify({ freshmanDiary: 2, saved: new Date().toISOString(), M, pics: P })], { type: "application/json" })); a.href = u; a.download = `freshman-diary-${new Date().toISOString().slice(0, 10)}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  /* only ever adds: nothing already in this notebook is replaced */
+  async function copyIn(file) {
+    const j = JSON.parse(await file.text()); if (!j || j.freshmanDiary !== 2 || !j.M) throw 0; const have = new Set(M.mine.map(e => e.id)), num = v => typeof v === "number" && isFinite(v); let lost = 0;
+    (Array.isArray(j.M.mine) ? j.M.mine : []).forEach(e => { if (e && /^[a-z0-9]{1,24}$/.test(e.id) && !have.has(e.id) && typeof e.text === "string" && !isNaN(new Date(e.at))) M.mine.push({ id: e.id, at: e.at, text: e.text, ...(/^[a-z0-9]{1,24}$/.test(e.cont || "") ? { cont: e.cont } : {}) }); });
+    const order = new Map(M.mine.map((e, i) => [e, i])); M.mine.sort((a, b) => new Date(b.at) - new Date(a.at) || order.get(a) - order.get(b));
+    Object.entries(j.pics || {}).forEach(([id, o]) => { if (/^[a-z0-9]{1,24}$/.test(id) && okPic(o) && !pics.get(id) && !pics.put(id, { u: o.u, a: +o.a, n: clamp(o.n | 0, 1, 24) })) lost++; });
+    Object.entries(j.M.stick || {}).forEach(([k, l]) => { if (!M.stick[k] && Array.isArray(l)) M.stick[k] = l.filter(o => o && typeof o.k === "string" && [o.x, o.y, o.s, o.r].every(num)).map(({ k, x, y, s, r }) => ({ k, x, y, s, r })); });
+    Object.entries(j.M.ink || {}).forEach(([k, l]) => { if (!M.ink[k] && Array.isArray(l)) M.ink[k] = l.filter(s => Array.isArray(s) && s.every(num)); }); Object.entries(j.M.lines || {}).forEach(([k, v]) => { if (!M.lines[k] && typeof v === "string") M.lines[k] = v.slice(0, 60); });
+    save(); made.clear(); jump(M.mine.length ? S : cur()); return lost;
+  }
+  $("#copy-out").onclick = copyOut; $("#copy-in").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const lost = await copyIn(f); dlg.close(); if (lost) say(`${lost} of the pictures didn’t fit in this browser.`); } catch { say("That isn’t a copy of this diary."); } };
+  $("#sheet-no").onclick = () => sheet.close(); sheet.onclick = e => { if (e.target === sheet) sheet.close(); };
+  /* open in two tabs: take the newer writing rather than saving over it */
+  addEventListener("storage", e => { if (e.key !== KEY || !e.newValue) return; try { const at = made.get(cur()), key = at ? at.key : "cover"; M = Object.assign(fresh(), JSON.parse(e.newValue)); M.at = cur(); settle(key); } catch { } });
+
   const tool = (id, art, name, fn, press) => { const b = el(`<button id="${id}" ${press ? 'aria-pressed="false"' : ""}>${art}<span>${name}</span></button>`); b.onclick = () => fn(b); $("#tools").append(b); };
+  tool("t-page", ART.svg("0 0 60 74", `<path d="M8 6L44 6L54 18L54 68L8 68Z" fill="#efece3" stroke="#1d1613" stroke-width="2.4" stroke-linejoin="round"/><path d="M44 6L44 18L54 18M31 28L31 54M18 41L44 41" fill="none" stroke="#1d1613" stroke-width="3" stroke-linecap="round"/>`), "write", () => newPage());
+  tool("t-stick", ART.svg("0 0 60 74", `<path d="M30 8L38 27L58 28L42 41L48 61L30 50L12 61L18 41L2 28L22 27Z" fill="#eda921" stroke="#1d1613" stroke-width="2.6" stroke-linejoin="round"/>`), "stickers", openSheet);
   tool("t-pencil", ART.pencil, "draw", b => setTool(b.getAttribute("aria-pressed") === "true" ? "" : "drawing"), 1);
   tool("t-web", ART.shooter, "web", b => setTool(b.getAttribute("aria-pressed") === "true" ? "" : "webbing"), 1);
   tool("t-rub", ART.rubber, "rub out", () => { live().forEach(p => { delete M.ink[p.key]; delete M.splat[p.key]; paint(p); }); save(); snd.pencil(); });
@@ -289,14 +369,14 @@
   /* ---------- contents, for a book with no last page ---------- */
   const dlg = $("#contents"), go = i => { dlg.close(); setTool(""); snd.page(); jump(i); };
   $("#where").onclick = () => {
-    const ul = $("#toc"); ul.textContent = ""; const row = (i, text) => { const b = el(`<li><button><span></span><b></b></button></li>`); $("span", b).textContent = text; $("b", b).textContent = i || ""; b.firstChild.onclick = () => go(i); ul.append(b); }, n = S + NOTES.length;
-    PAGES.forEach((d, i) => row(i, d.title || "Front cover")); let was = ""; NOTES.forEach((q, k) => { const m = new Date(q.note.date).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); if (m !== was) row(S + k, `${WHO || "Notes"}, ${m}`); was = m; });
+    const ul = $("#toc"); ul.textContent = ""; const row = (i, text) => { const b = el(`<li><button><span></span><b></b></button></li>`); $("span", b).textContent = text; $("b", b).textContent = i || ""; b.firstChild.onclick = () => go(i); ul.append(b); }, n = base() + NOTES.length;
+    PAGES.forEach((d, i) => row(i, d.title || "Front cover")); M.mine.forEach((e, k) => { if (!e.cont) row(S + k, "You, " + mySpec(e).title); }); let was = ""; NOTES.forEach((q, k) => { const m = new Date(q.note.date).toLocaleDateString("en-GB", { month: "short", year: "numeric" }); if (m !== was) row(base() + k, `${WHO || "Notes"}, ${m}`); was = m; });
     const d = Math.max(0, cur() - n), list = [...new Set([0, ...[-1, 0, 1, 2].map(k => Math.floor(d / 10) * 10 + k * 10)])].filter(k => k >= 0); list.forEach(k => row(n + k, "Day " + ENDLESS.later(k).day + (k === list.at(-1) ? ", and on, and on" : ""))); dlg.showModal();
   };
   $("#shut").onclick = () => dlg.close(); dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
-  let sure = 0; $("#again").onclick = e => { if (!sure) { sure = 1; e.target.textContent = "really? tap again to lose it all"; return; } M = fresh(); save(); location.reload(); };
-  addEventListener("keydown", e => { if (dlg.open || $("#look").open || e.target.matches("input,textarea") || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === "ArrowRight" || e.key === "PageDown") turn(1); if (e.key === "ArrowLeft" || e.key === "PageUp") turn(-1); });
-  let sw = null; $("#book").addEventListener("touchstart", e => { sw = document.body.matches(".drawing,.webbing") || e.touches.length > 1 || e.target.closest("canvas,input,textarea,.walk,#hung,.fall,.orb") ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
+  let sure = 0; $("#again").onclick = e => { if (!sure) { sure = 1; e.target.textContent = "really? your pages go too"; return; } M = fresh(); pics.ids().forEach(pics.drop); save(); location.reload(); };
+  addEventListener("keydown", e => { if (document.querySelector("dialog[open]") || e.target.matches("input,textarea") || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === "ArrowRight" || e.key === "PageDown") turn(1); if (e.key === "ArrowLeft" || e.key === "PageUp") turn(-1); });
+  let sw = null; $("#book").addEventListener("touchstart", e => { sw = document.body.matches(".drawing,.webbing") || e.touches.length > 1 || e.target.closest("canvas,input,textarea,.walk,#hung,.fall,.orb,.stk,.stkbar") ? null : [e.touches[0].clientX, e.touches[0].clientY]; }, { passive: true });
   $("#book").addEventListener("touchend", e => { if (!sw) return; const x = e.changedTouches[0].clientX - sw[0], y = e.changedTouches[0].clientY - sw[1]; if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 1.5) turn(x < 0 ? 1 : -1); }, { passive: true });
   let typing = 0; addEventListener("resize", () => { if (document.activeElement.matches("input,textarea")) { typing = 1; return; } bind(); }); addEventListener("focusout", () => { if (typing) { typing = 0; setTimeout(bind, 300); } });
   /* notes: live from Substack if the site can reach it, else the copy saved with the site */
@@ -304,7 +384,7 @@
   const pen = document.fonts.load('31px "Nanum Pen Script"').catch(() => 0), saved = web ? read("notes.json", 8000) : Promise.resolve({ notes: [] }), fresher = web ? read("/api/notes/", 9000) : saved;
   let sig = ""; const shelve = l => {
     const k = JSON.stringify(l.map(n => [n.id, n.text])); if (k === sig || !l.length) return; sig = k; const p = made.get(cur()), key = p && cur() >= S ? p.key : ""; useNotes(l); if (wide === null) return;
-    made.forEach((q, i) => i >= S ? made.delete(i) : $("#hello", q) && hello(q)); let i = cur(); if (key) { const n = NOTES.findIndex(q => q.id === key); if (n >= 0) i = S + n; else if (key.startsWith("day")) i = S + NOTES.length + +key.slice(3); } if (cur() >= S - 5) jump(i);
+made.forEach((q, i) => i < S && $("#hello", q) && hello(q)); if (cur() >= S - 5) settle(key || PAGES[cur()].id); else rebuild();
   };
   const ready = Promise.all([saved, pen]).then(([a]) => { WHO = a.name || ""; shelve(a.notes); return fresher.then(b => { if (b.notes.length) shelve(ENDLESS.merge(a.notes, b.notes)); }); });
   const first = Promise.all([saved, pen]).then(() => new Promise(r => setTimeout(r)));
@@ -312,5 +392,5 @@
   const begin = () => { bind(); if (M.name) lights(1); requestAnimationFrame(frame); };
   /* only wait for the notes if that is where you left off */
   if (M.at >= S) Promise.race([first, new Promise(r => setTimeout(r, 2500))]).then(begin); else begin();
-  if (/[?&]test/.test(location.search)) window.DIARY = { turn, M, go: n => jump(wide ? Math.max(0, 2 * n - 1) : n), jump, S, get E() { return S + NOTES.length; }, useNotes: l => { useNotes(l); [...made.keys()].forEach(i => i >= S && made.delete(i)); }, get at() { return cur(); }, get nodes() { return [leaves.size, made.size]; }, get wide() { return wide; } };
+  if (/[?&]test/.test(location.search)) window.DIARY = { turn, get M() { return M; }, go: n => jump(wide ? Math.max(0, 2 * n - 1) : n), jump, S, get E() { return base() + NOTES.length; }, get B() { return base(); }, useNotes: l => { useNotes(l); [...made.keys()].forEach(i => i >= S && made.delete(i)); }, get at() { return cur(); }, get nodes() { return [leaves.size, made.size]; }, get wide() { return wide; } };
 })();
