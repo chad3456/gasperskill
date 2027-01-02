@@ -26,6 +26,29 @@ const STICKERS = (() => {
     city: ["City", S(shape("M6 110L6 52L30 52L30 30L54 30L54 110ZM54 110L54 62L74 62L74 18L98 18L98 110ZM98 110L98 70L114 70L114 110Z", 2.4) + `<path class="fl" d="M38 40h7v9h-7zM38 76h7v9h-7zM14 64h7v9h-7zM82 30h7v9h-7zM82 62h7v9h-7zM60 74h7v9h-7z" fill="${amber}"/>` + P("M38 58h7v9h-7zM14 84h7v9h-7zM82 46h7v9h-7zM82 80h7v9h-7zM102 80h6v8h-6zM86 18L86 4", 1.5))],
   };
 
+  /* the 1990s, as remembered by a pencil case */
+  const C = { pk: "#ff6fb3", tl: "#35c2bb", pu: "#9a78ee", ye: "#ffd94d", bl: "#5d9df0", li: "#b4dc52", re: "#f0593e", gr: "#c9ccd6" }, loud = (t, x, y, s, r, f) => `<text x="${x}" y="${y}" transform="rotate(${r} ${x} ${y})" font-family="Bowlby One, sans-serif" font-size="${s}" text-anchor="middle" fill="${f || "#2c2a2b"}">${t}</text>`;
+  const NINETIES = {
+    cools: ["That S everyone drew", S(F("M60 6L88 32L88 54L76 64L88 74L88 92L60 116L32 92L32 74L44 64L32 54L32 32Z", C.gr) + P("M60 6L32 32L32 54L60 76L60 94M60 6L88 32L88 54L76 64M60 32L60 52L88 74L88 92L60 116L32 92L32 74L44 64", 4))],
+    smile: ["Smiley", S(shape("M60 8C94 8 112 32 112 60C112 90 90 112 60 112C30 112 8 90 8 60C8 32 26 8 60 8Z", 3.4, C.ye) + F("M44 34C50 34 50 56 44 56C38 56 38 34 44 34ZM76 34C82 34 82 56 76 56C70 56 70 34 76 34Z") + P("M28 68C36 98 84 98 92 68M24 66L33 69M87 69L96 66", 3.6))],
+    cassette: ["Mixtape", S(shape("M6 24L114 24L114 98L6 98Z", 3, C.pu) + shape("M16 32L104 32L104 78L16 78Z", 2.2) + F("M16 62L104 62L104 78L16 78Z", C.pk) + shape("M36 50L84 50L84 70L36 70Z", 2, C.gr) + dot(46, 60, 6, "#fff") + dot(74, 60, 6, "#fff") + P("M46 56L46 64M42 60L50 60M74 56L74 64M70 60L78 60M30 98L36 84L84 84L90 98", 2) + words("for nobody", 60, 46, 14))],
+    floppy: ["Essay, final, FINAL", S(shape("M10 10L98 10L110 22L110 110L10 110Z", 3, C.bl) + shape("M32 10L86 10L86 44L32 44Z", 2.2, C.gr) + F("M68 16L79 16L79 38L68 38Z") + shape("M22 58L98 58L98 110L22 110Z", 2.2) + P("M30 92L90 92M30 101L74 101", 1.6) + words("FINAL final 2", 60, 80, 12.5))],
+    pet: ["Pocket pet", S(shape("M60 8C90 8 106 48 104 72C102 98 84 112 60 112C36 112 18 98 16 72C14 48 30 8 60 8Z", 3, C.tl) + shape("M36 36L84 36L84 76L36 76Z", 2.6, "#d8e3b4") + F("M50 68L50 56L54 50L54 46L58 49L64 49L68 46L68 50L72 56L72 68L67 68L67 64L55 64L55 68Z") + dot(57, 56, 1.8, "#d8e3b4") + dot(66, 56, 1.8, "#d8e3b4") + dot(42, 92, 5, C.ye) + dot(60, 96, 5, C.ye) + dot(78, 92, 5, C.ye) + P("M60 8C52 -6 74 -8 72 4", 2.4) + words("feed me", 60, 32, 11), "0 -8 120 124")],
+    milk: ["School milk", S(shape("M28 46L46 22L88 22L96 46L96 112L28 112Z", 3) + F("M28 78C40 66 52 90 64 78C76 66 86 88 96 78L96 112L28 112Z", C.bl) + P("M28 46L96 46M46 22L46 10L88 10L88 22M46 22L58 46M70 10L84 -4", 2.6) + loud("MILK", 62, 68, 17, 0) + P("M40 92C44 88 50 88 54 92M70 92C74 88 80 88 84 92M54 102L70 102", 2), "0 -8 120 124")],
+    yoyo: ["Yo-yo", S(P("M58 62C30 30 92 20 62 -4", 2) + shape("M60 34C82 34 96 52 96 72C96 94 80 110 60 110C38 110 24 94 24 72C24 52 38 34 60 34Z", 3, C.re) + shape("M60 52C72 52 80 62 80 72C80 84 72 92 60 92C48 92 40 84 40 72C40 62 48 52 60 52Z", 2.4, C.ye) + F("M62 56L50 74L59 74L55 88L70 68L61 68Z"), "0 -8 120 124")],
+    gelpen: ["Gel pen", S(shape("M88 8L108 28L42 94L22 74Z", 3, C.pk) + shape("M22 74L42 94L12 106Z", 2.6) + F("M12 106L16 95L23 102Z") + P("M78 18L98 38M34 62L54 82M96 2L114 20L108 28M100 34L82 56", 2.4) + P("M88 78L88 94M80 86L96 86M104 62L104 72M99 67L109 67M52 104L52 112M48 108L56 108", 2.2, `style="stroke:${C.pu}"`))],
+    pass: ["Hall pass", S(`<g transform="rotate(-6 60 60)">` + shape("M10 30L110 30L110 92L10 92Z", 3, C.li) + P("M18 38L102 38L102 84L18 84Z", 1.6) + loud("HALL PASS", 60, 60, 12.5, 0) + words("name: (blank)", 60, 76, 13) + dot(60, 22, 5, "#fff") + P("M60 17C40 0 90 -6 62 17", 2) + "</g>", "0 -8 120 120")],
+    aplus: ["A plus", S(shape("M14 10L100 6L106 108L18 112Z", 2.6) + P("M26 30L92 27M26 42L94 39M28 54L62 52M28 66L54 65M30 98L96 95", 1.5) + P("M62 92L76 56L90 90M67 78L86 77M94 58L94 72M87 65L101 65", 4, `style="stroke:${C.re}"`) + P("M58 74C54 48 106 42 108 72C108 104 64 108 58 74", 2.4, `style="stroke:${C.re}"`))],
+    boombox: ["Boombox", S(shape("M6 40L114 40L114 102L6 102Z", 3, C.gr) + shape("M30 52C44 52 52 62 52 74C52 86 42 94 30 94C18 94 10 86 10 74C10 62 18 52 30 52ZM90 52C104 52 112 62 110 74C110 86 102 94 90 94C78 94 68 86 68 74C68 62 78 52 90 52Z", 2.4, C.pk) + dot(30, 73, 8) + dot(90, 73, 8) + shape("M48 46L72 46L72 62L48 62Z", 2, C.tl) + P("M22 40L22 20L98 20L98 40M56 76L64 76M56 84L64 84M56 92L64 92M84 40L110 6", 2.8))],
+    catcher: ["Fortune teller", S(`<g transform="rotate(8 60 60)">` + shape("M12 12L60 12L60 60L12 60Z", 2.6, C.pk) + shape("M60 12L108 12L108 60L60 60Z", 2.6, C.ye) + shape("M108 60L108 108L60 108L60 60Z", 2.6, C.tl) + shape("M12 60L60 60L60 108L12 108Z", 2.6, C.li) + shape("M60 28L92 60L60 92L28 60Z", 2.4) + P("M12 12L108 108M108 12L12 108M60 28L60 92M28 60L92 60", 1.8) + words("1", 52, 46, 13) + words("4", 69, 46, 13) + words("2", 82, 56, 13) + words("7", 82, 74, 13) + words("3", 69, 84, 13) + words("8", 52, 84, 13) + words("no", 29, 32, 15) + words("yes", 91, 32, 15) + words("ask", 91, 100, 14) + words("um", 29, 100, 14) + "</g>")],
+    crt: ["Computer room", S(shape("M10 10L110 10L106 84L14 84Z", 3, "#e4dcc8") + shape("M22 20L98 20L95 72L25 72Z", 2.4, "#20335c") + `<path class="fl" d="M34 32h22M34 42h36M34 52h14" stroke="${C.li}" stroke-width="4" fill="none"/>` + shape("M34 84L86 84L92 94L28 94Z", 2.4, "#e4dcc8") + shape("M10 98L110 98L116 112L4 112Z", 2.6, "#e4dcc8") + P("M18 105L102 105", 2, 'stroke-dasharray=".04 .02"') + dot(98, 78, 2, C.li))],
+    skate: ["Roller skate", S(shape("M30 8L68 8L66 44C84 52 104 54 104 78L22 78C26 56 32 34 30 8Z", 3, C.pk) + shape("M18 78L108 78L106 86L20 86Z", 2.4, C.gr) + [30, 50, 78, 98].map(x => shape(`M${x} 88C${x + 9} 88 ${x + 9} 106 ${x} 106C${x - 9} 106 ${x - 9} 88 ${x} 88Z`, 2.6, C.tl) + dot(x, 97, 2.4)).join("") + P("M66 18L50 22M66 28L50 32M66 40L52 44M76 52L66 60", 2.4) + F("M36 52L40 60L49 61L42 67L44 76L36 71L28 76L30 66Z", C.ye))],
+    asif: ["As if", S(shape("M60 2L72 22L94 10L92 34L118 34L102 54L118 74L92 78L96 104L72 92L58 118L46 92L20 104L26 78L2 70L20 52L4 32L30 32L28 10L50 22Z", 3, C.pk) + loud("AS IF", 60, 70, 27, -7, "#fff"))],
+    cd: ["CD", `<div class="cd"></div>`],
+    lava: ["Lava lamp", S(shape("M44 20L76 20L88 82L32 82Z", 3, C.pu) + F("M50 74C40 62 58 60 54 50C52 42 66 42 66 52C66 62 80 64 72 76C66 82 54 80 50 74ZM62 28C68 28 68 38 62 38C56 38 56 28 62 28Z", C.ye) + shape("M46 20L50 6L70 6L74 20ZM32 82L88 82L78 98L90 114L30 114L42 98Z", 2.8, C.gr))],
+  };
+  Object.assign(ALL, NINETIES);
+
   /* soft average of a grey picture, fast enough for a phone */
   function blur(src, W, H, r) {
     const pass = (a, n, m, step, line) => { const o = new Float32Array(a.length); for (let j = 0; j < m; j++) { let s = 0; const at = i => a[j * line + Math.max(0, Math.min(n - 1, i)) * step]; for (let i = -r; i <= r; i++) s += at(i); for (let i = 0; i < n; i++) { o[j * line + i * step] = s / (2 * r + 1); s += at(i + r + 1) - at(i - r); } } return o; };
@@ -45,6 +68,6 @@ const STICKERS = (() => {
     }
     return { data: out, cover: solid / n };
   }
-  return { ALL, sketch };
+  return { NINETIES, ALL, sketch };
 })();
 if (typeof module !== "undefined") module.exports = STICKERS;

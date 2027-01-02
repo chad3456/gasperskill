@@ -19,4 +19,13 @@ assert.strictEqual(ids(E.merge([N(5, 20), N(4, 15), N(3, 10), N(1, "01")], [N(6,
 assert.strictEqual(ids(E.merge([N(1, 10)], [])), "1", "Substack down keeps the saved copy");
 const T = require("../api/notes.js").tidy([{ type: "comment", comment: { id: 1, user_id: 9, date: "x", body: " hi ", attachments: [{ type: "post", post: { title: "T" } }] } }, { type: "comment", comment: { id: 2, user_id: 8, body: "someone else" } }, { type: "chat" }, { type: "comment", comment: { id: 3, user_id: 9, body: "", attachments: [{ type: "missing" }] } }], 9, "me");
 assert.deepStrictEqual(T, [{ id: 1, date: "x", text: "hi", url: "https://substack.com/@me/note/c-1", about: "T" }]);
+/* cards: nine in the set, each in exactly one pack, and nothing odd gets in from outside */
+{
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../diary/cards.js"), "utf8"), CARDS = new Function("ART", "STICKERS", src + ";return CARDS")({ splat: () => "" }, { ALL: {} });
+  assert.deepStrictEqual(CARDS.PACKS.flat().sort(), [...CARDS.IDS].sort(), "every card is in one pack");
+  for (const id of CARDS.IDS) { const c = CARDS.built(id); assert(c.name.length <= 16 && c.words.length <= 80 && CARDS.TYPES[c.type], id); }
+  const c = CARDS.clean({ name: "<b>" + "x".repeat(50), type: "silk", hp: 9e9, art: "../evil", a: [9, "hi", -4], b: [9, "yo", "12"], shiny: "yes", extra: 1 });
+  assert.deepStrictEqual([c.name.length, c.hp, c.art, c.a, c.b[2], c.shiny, c.extra], [16, 300, "kid", [1, "hi", 0], 12, 1, undefined]);
+  assert(!CARDS.html(c, "").includes("<b><b>") && CARDS.clean({ type: "constructor", a: [], b: [] }) === null && CARDS.clean(null) === null);
+}
 console.log("diary: ALL PASSED");

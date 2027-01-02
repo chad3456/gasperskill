@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#17120f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -50 120 100'%3E%3Cg fill='%23eda921'%3E%3Cpath id='w' d='M4-4C18-34 46-38 52-26 54-12 34 4 6 6zM5 6C24 6 36 18 30 30 22 36 8 24 3 12z'/%3E%3Cuse href='%23w' transform='scale(-1 1)'/%3E%3C/g%3E%3Cellipse ry='22' rx='7' fill='%23333'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gochi+Hand&family=Bowlby+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Gochi+Hand&family=Bowlby+One&family=Cabin:wght@600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,18 +19,29 @@
 </main>
 <nav id="nav" aria-label="Pages"><button id="prev">back</button><button id="where"></button><button id="next">turn the page</button></nav>
 <div id="tools" role="toolbar" aria-label="On the desk"></div>
+<div id="tray" role="group" aria-label="Pens"></div>
 <div id="dark" aria-hidden="true"></div>
 <svg id="silk" aria-hidden="true"></svg>
 <div id="bug" aria-hidden="true"></div>
 <dialog id="contents" aria-label="Contents"><h2>Contents</h2><ul id="toc"></ul><p><button class="link" id="shut">close</button><button class="link" id="copy-out">save a copy</button><label class="link">bring one back<input class="sr" type="file" id="copy-in" accept=".json,application/json"></label><button class="link" id="owner">I own this diary</button><button class="link" id="again">rub it all out, start again</button></p></dialog>
 <dialog id="look" aria-label="Picture"><img alt="Picture from this note"><button class="pill">close</button></dialog>
-<dialog id="sheet" aria-label="Stickers"><h2>Stickers</h2><p><label class="pill">add a picture or clip<input class="sr" type="file" id="pick" accept="image/*,video/*"></label><button class="link" id="sheet-no">close</button></p><div id="sheet-say" role="status"></div><div class="grid" id="sheet-mine"></div><div class="grid" id="sheet-all"></div></dialog>
+<dialog id="sheet" aria-label="Stickers"><h2>Stickers</h2><p class="row"><label class="pill">add a picture or clip<input class="sr" type="file" id="pick" accept="image/*,video/*"></label><button class="pill" id="sheet-card">make a card</button><button class="link" id="sheet-no">close</button></p><div id="sheet-say" role="status"></div><div class="grid" id="sheet-mine"></div><div class="grid" id="sheet-cards"></div><h3>1990s</h3><div class="grid" id="sheet-90"></div><h3>Out of the notebook</h3><div class="grid" id="sheet-all"></div></dialog>
+<dialog id="card" aria-label="Card"><div id="stage"><button id="big"></button></div><p><button class="pill" id="cd-stick">stick it on a page</button><button class="link" id="cd-edit">change it</button><button class="link" id="cd-bin">bin it</button><button class="link" id="cd-no">close</button></p></dialog>
+<dialog id="maker" aria-labelledby="mc-h"><form id="mc-form" autocomplete="off"><div id="mc-face" aria-hidden="true"></div><div id="mc-side"><h2 id="mc-h">Make a card</h2>
+<label>Name<input id="mc-name" maxlength="16"></label><label>What are they?<input id="mc-kind" maxlength="30"></label>
+<fieldset><legend>Type</legend><div id="mc-types"></div></fieldset>
+<fieldset><legend>Picture</legend><div id="mc-art"></div><label class="pill">use a photo or clip<input class="sr" type="file" id="mc-pick" accept="image/*,video/*"></label><div id="mc-say" role="status"></div></fieldset>
+<label>Health <b id="mc-hpn"></b><input type="range" id="mc-hp" min="10" max="300" step="10"></label>
+<div class="two"><label>First move<input id="mc-a" maxlength="22"></label><label>Hurts<input id="mc-ad" type="number" min="0" max="999" inputmode="numeric"></label><label>Big move<input id="mc-b" maxlength="22"></label><label>Hurts<input id="mc-bd" type="number" min="0" max="999" inputmode="numeric"></label></div>
+<label>Weak to<input id="mc-weak" maxlength="24"></label><label>Small print<input id="mc-words" maxlength="80"></label><label class="tick"><input type="checkbox" id="mc-shiny"> shiny</label>
+<p class="row"><button class="pill">print it</button><button type="button" class="link" id="mc-no">never mind</button></p></div></form></dialog>
 <dialog id="make" aria-label="Redraw your picture"><canvas></canvas><div class="opts"><label><input type="radio" name="mk" id="mk-line" checked> pencil lines</label><label><input type="radio" name="mk" id="mk-color"> as it is</label></div><label class="amt">fewer<input type="range" id="mk-amount" min="0" max="100" value="50" aria-label="How many lines">more</label><p><button class="link" id="mk-no">never mind</button><button class="pill" id="mk-ok">stick it on</button></p></dialog>
 <dialog id="key" aria-labelledby="key-h"><form method="dialog"><h2 id="key-h"></h2><div id="key-t"></div><input class="sr" type="text" autocomplete="username" value="diary" tabindex="-1" aria-hidden="true" readonly><input id="key-p" type="password" maxlength="72" aria-label="Password"><div id="key-say" role="status"></div><p><button type="button" class="link" id="key-no">never mind</button><button class="pill" id="key-ok">open up</button></p></form></dialog>
 <div id="say-so" role="status"></div>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#17120f;color:#efece3;font:24px sans-serif">This diary needs JavaScript to open.</p></noscript>
 <script src="art.js"></script>
 <script src="stickers.js"></script>
+<script src="cards.js"></script>
 <script src="endless.js"></script>
 <script src="diary.js"></script>
 </body>

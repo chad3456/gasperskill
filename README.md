@@ -71,6 +71,9 @@ and restore a copy.
 The owner can sign in (contents list, "I own this diary") and choose which written pages everyone sees. Those
 live in a private `diary` schema in Supabase, reached only through `api/pages.js` and the `diary_*` functions.
 
+The pens tool has glitter gel pens, for drawing or for your own words. Your pages can use 1990s margin papers.
+`diary/cards.js` holds "Nobodies, series one": nine original trading cards in three packs, and a maker for your own.
+
 Real Substack notes become pages straight after the story, newest first. Put the handle in
 `diary/substack.json`; `api/notes.js` reads the notes on Vercel, and `diary/notes.json` is the copy used
 when Substack can't be reached (`node diary/save-notes.js` refreshes it). Shares with no words of your own
